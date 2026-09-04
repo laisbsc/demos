@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from agent import support_agent
+from agent3 import support_agent
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import Evaluator, EvaluatorContext, LLMJudge
 
@@ -28,7 +28,7 @@ class MentionsFact(Evaluator[Question, str]):
 
 
 dataset = Dataset[Question, str, None](
-    name='support-agent',  # the dataset's identity; required in pydantic-evals
+    name='support-agent_no_tool',  # the dataset's identity; required in pydantic-evals
     cases=[
         Case(
             name='order_shipped',
