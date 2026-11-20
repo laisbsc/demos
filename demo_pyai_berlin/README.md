@@ -20,17 +20,24 @@ The plan, one step at a time:
 
 ## Results so far
 
-"Which EU capital will be warmest this weekend?" with `claude-sonnet-5-5` on 2026-11-20. Every run fetched the same
-54 Open-Meteo responses and answered Nicosia. One run each (two for Agent Sandboxes), so treat these as rough.
+"Which EU capital will be warmest this weekend?" with `claude-sonnet-5-5` on 2026-11-20, averaged over 3 runs each.
+Every run counted here fetched the same 54 Open-Meteo responses and answered Nicosia.
 
-| | Plain tool calls | Code mode, local Monty | Code mode, Agent Sandboxes |
-| --- | --- | --- | --- |
-| Model requests | 3 | 2 | 2 |
-| Tool calls made by the model | 54 | 1 (`run_code`) | 1 (`run_code`) |
-| Tokens (input + output) | 31,548 | 5,636 | 5,757 to 7,254 |
-| Cost | $0.096 | $0.017 | $0.018 to $0.021 |
-| Agent run time | 22.3 s | 7.7 s | 11.3 to 13.0 s |
-| Time inside `run_code` | n/a | 0.9 s | 4.2 to 4.6 s |
+| | Plain tool calls | Code mode in Agent Sandboxes |
+| --- | --- | --- |
+| Model requests | 3 | 2 |
+| Tool calls made by the model | 54 | 1 (`run_code`) |
+| Tokens (input + output) | 31,991 | 6,546 |
+| Cost | $0.098 | $0.019 |
+| Agent run time | 23.3 s | 11.4 s |
+
+Two plain runs are left out: one hit Open-Meteo's "429 Too many concurrent requests", and in one the model checked
+only 8 capitals instead of 27. All 6 code mode runs checked every capital.
+
+**Local Monty or Agent Sandboxes?** That's a choice of where the model's code runs, not a benchmark. Both run the
+same script, with the same tokens and cost. Local Monty (`CodeMode()`, branch `pyai-berlin/code-mode`) runs it on
+your machine and is about 3 s faster per run: use it for development and tests. Agent Sandboxes run it on Logfire's
+machines, and every run is traced: use them when the model's code shouldn't run on your servers.
 
 ## Run it
 
