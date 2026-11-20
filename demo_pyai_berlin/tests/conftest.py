@@ -1,0 +1,63 @@
+from collections.abc import AsyncIterator
+
+import httpx2
+import pytest
+
+from demo_pyai_berlin.open_meteo import OpenMeteo
+
+# Trimmed real responses from Open-Meteo. Extra fields are kept to show that the models ignore them.
+BERLIN_SEARCH = {
+    "results": [
+        {
+            "id": 2950159,
+            "name": "Berlin",
+            "latitude": 52.52437,
+            "longitude": 13.41053,
+            "elevation": 74.0,
+            "country_code": "DE",
+            "timezone": "Europe/Berlin",
+            "population": 3426354,
+            "country": "Germany",
+            "admin1": "State of Berlin",
+        }
+    ],
+    "generationtime_ms": 0.137,
+}
+NO_RESULTS = {"generationtime_ms": 0.078}
+BERLIN_FORECAST = {
+    "latitude": 52.528915,
+    "longitude": 13.423877,
+    "timezone": "Europe/Berlin",
+    "daily_units": {"time": "iso8601", "weather_code": "wmo code", "temperature_2m_max": "°C"},
+    "daily": {
+        "time": ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26"],
+        "weather_code": [61, 80, 61, 85, 45, 45, 3],
+        "temperature_2m_max": [5.4, 6.4, 5.4, 2.5, 1.5, 1.7, 1.2],
+        "temperature_2m_min": [1.5, 0.7, 2.5, -0.0, -0.3, -2.0, -1.2],
+        "precipitation_sum": [0.1, 0.2, 0.4, 1.6, 0.0, 0.0, 0.0],
+    },
+}
+
+
+def fake_open_meteo(request: httpx2.Request) -> httpx2.Response:
+    """Serve canned Open-Meteo responses, so tests never touch the network."""
+    match request.url.path:
+        case "/v1/search" if request.url.params["name"] == "Berlin":
+            return httpx2.Response(200, json=BERLIN_SEARCH)
+        case "/v1/search":
+            return httpx2.Response(200, json=NO_RESULTS)
+        case "/v1/forecast":
+            return httpx2.Response(200, json=BERLIN_FORECAST)
+        case _:
+            return httpx2.Response(404)
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.fixture
+async def open_meteo() -> AsyncIterator[OpenMeteo]:
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(fake_open_meteo)) as http:
+        yield OpenMeteo(http)

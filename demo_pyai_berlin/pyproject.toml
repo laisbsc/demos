@@ -1,0 +1,49 @@
+[project]
+name = "demo-pyai-berlin"
+version = "0.1.0"
+description = "A Pydantic AI weather agent that grows from 2 tools to 20, then moves to code mode."
+readme = "README.md"
+authors = [
+    { name = "laiscarvalho", email = "lais@pydantic.dev" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.0",
+    "httpx2>=2.16.2",
+    "logfire[fastapi,httpx]>=6.0.0",
+    "pydantic-ai-slim[anthropic]>=2.71.0",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+weather = "demo_pyai_berlin.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "anyio>=4.16.0",
+    "inline-snapshot>=0.37.0",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "ASYNC", "PT", "C4", "PIE", "RET"]
+
+[tool.pyright]
+pythonVersion = "3.14"
+typeCheckingMode = "strict"
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest]
+testpaths = ["tests"]
