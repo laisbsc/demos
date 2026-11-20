@@ -8,7 +8,8 @@ The plan, one step at a time:
 1. **Two tools** (branch `pyai-berlin/two-tools`): `get_lat_lng` and `get_weather` (a 7-day daily forecast).
    The question: "Which EU capital will be warmest this weekend?" That's 27 cities and 54 tool calls.
 2. **Twenty tools**: forecasts, air quality, marine, history and more. Watch tokens and round trips grow.
-3. **Code mode**: the model writes Python that calls the tools, instead of one tool call per turn.
+3. **Code mode** (branch `pyai-berlin/code-mode`): the model writes Python that calls the tools, and it runs in a
+   local Monty sandbox.
 4. **Agent sandboxes** (this branch, `pyai-berlin/agent-sandboxes`): one line in `agent.py` turns on code mode
    and runs the model's script in [Logfire Agent Sandboxes](https://pydantic.dev/logfire):
 
@@ -18,15 +19,24 @@ The plan, one step at a time:
 
 ## Results so far
 
-"Which EU capital will be warmest this weekend?" with `claude-sonnet-5-5`, one run each, on 2026-11-20:
+"Which EU capital will be warmest this weekend?" with `claude-sonnet-5-5` on 2026-11-20, averaged over 3 runs each.
+Every run counted here fetched the same 54 Open-Meteo responses and answered Nicosia.
 
 | | Plain tool calls | Code mode in Agent Sandboxes |
 | --- | --- | --- |
 | Model requests | 3 | 2 |
-| Tool calls | 54, as separate model tool calls | 54, from one `run_code` script |
-| Tokens (input + output) | 31,548 | 7,254 |
-| Cost | $0.096 | $0.021 |
-| Time | 24 s | 15 s |
+| Tool calls made by the model | 54 | 1 (`run_code`) |
+| Tokens (input + output) | 31,991 | 6,546 |
+| Cost | $0.098 | $0.019 |
+| Agent run time | 23.3 s | 11.4 s |
+
+Two plain runs are left out: one hit Open-Meteo's "429 Too many concurrent requests", and in one the model checked
+only 8 capitals instead of 27. All 6 code mode runs checked every capital.
+
+**Local Monty or Agent Sandboxes?** That's a choice of where the model's code runs, not a benchmark. Both run the
+same script, with the same tokens and cost. Local Monty (`CodeMode()`, branch `pyai-berlin/code-mode`) runs it on
+your machine and is about 3 s faster per run: use it for development and tests. Agent Sandboxes run it on Logfire's
+machines, and every run is traced: use them when the model's code shouldn't run on your servers.
 
 ## Run it
 
