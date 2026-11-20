@@ -10,12 +10,18 @@ The plan, one step at a time:
 2. **Twenty tools**: forecasts, air quality, marine, history and more. Watch tokens and round trips grow.
 3. **Code mode** (branch `pyai-berlin/code-mode`): the model writes Python that calls the tools, and it runs in a
    local Monty sandbox.
-4. **Agent sandboxes** (this branch, `pyai-berlin/agent-sandboxes`): one line in `agent.py` turns on code mode
+4. **Agent sandboxes** (branch `pyai-berlin/agent-sandboxes`): one line in `agent.py` turns on code mode
    and runs the model's script in [Logfire Agent Sandboxes](https://pydantic.dev/logfire):
 
    ```python
    agent = Agent(..., capabilities=[CodeMode(monty_sandbox=logfire.agent_sandboxes)])
    ```
+
+5. **Pause for a person** (this branch, `pyai-berlin/pause-resume`): a trip script runs in Agent Sandboxes,
+   finds the warmest capital, and stops when it calls `book_trip`. Its state is saved in Logfire and the process
+   exits. Approving or rejecting later resumes it in a new session, without repeating any call it already made.
+   The exchange-rate and destination tools are adapted from
+   [pydantic-flight-planner](https://github.com/pydantic/pydantic-flight-planner).
 
 ## Results so far
 
@@ -48,6 +54,10 @@ echo "LOGFIRE_API_KEY=..." >> .env   # a project API key with the project:execut
 uv run --env-file .env weather "Which EU capital will be warmest this weekend?"   # one question
 uv run --env-file .env weather                                                   # interactive chat
 uv run --env-file .env uvicorn demo_pyai_berlin.app:app --reload                  # HTTP API on :8000, see /docs
+
+uv run --env-file .env trip plan               # plan a trip, pause before booking, print a handle
+uv run --env-file .env trip approve <handle>   # later, from any process: resume and book
+uv run --env-file .env trip reject <handle>    # or resume and say no
 ```
 
 Traces go to Logfire when credentials exist. Run `uvx logfire-cli auth` and `uvx logfire-cli init` once to set them up.
@@ -62,11 +72,13 @@ Agent Sandboxes must also be enabled for the Logfire project.
 | `src/demo_pyai_berlin/agent.py` | The agent: model, instructions, toolset. |
 | `src/demo_pyai_berlin/cli.py` | `uv run weather` |
 | `src/demo_pyai_berlin/app.py` | FastAPI app with `POST /chat`. |
+| `src/demo_pyai_berlin/travel_info.py` | Exchange rates (Frankfurter) and currencies and languages for the 27 EU countries. |
+| `src/demo_pyai_berlin/trip.py` | `uv run trip`: the trip script and the pause, save and resume steps. |
 
 ## Check it
 
 ```bash
-uv run pytest          # no network, no API key: Open-Meteo and the model are faked
+uv run pytest          # no network, no API key: the APIs and the model are faked, and Monty runs locally
 uv run ruff check . && uv run ruff format --check .
 uv run pyright         # strict mode
 ```

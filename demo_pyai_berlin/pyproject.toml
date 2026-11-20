@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 weather = "demo_pyai_berlin.cli:main"
+trip = "demo_pyai_berlin.trip:main"
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]

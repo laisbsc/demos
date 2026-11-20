@@ -72,6 +72,7 @@ class Place(BaseModel):
     longitude: Longitude
     timezone: str
     country: str | None = None
+    country_code: str | None = None
     region: str | None = Field(default=None, validation_alias="admin1")
 
 

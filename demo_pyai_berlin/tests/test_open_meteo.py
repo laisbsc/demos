@@ -17,6 +17,7 @@ async def test_geocode(open_meteo: OpenMeteo):
             "longitude": 13.41053,
             "timezone": "Europe/Berlin",
             "country": "Germany",
+            "country_code": "DE",
             "region": "State of Berlin",
         }
     )

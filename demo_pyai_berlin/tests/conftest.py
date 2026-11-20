@@ -39,8 +39,11 @@ BERLIN_FORECAST = {
 }
 
 
-def fake_open_meteo(request: httpx2.Request) -> httpx2.Response:
-    """Serve canned Open-Meteo responses, so tests never touch the network."""
+FRANKFURTER_RATES = {"amount": 1.0, "base": "EUR", "date": "2026-11-19", "rates": {"GBP": 0.83581, "USD": 1.0992}}
+
+
+def fake_apis(request: httpx2.Request) -> httpx2.Response:
+    """Serve canned Open-Meteo and Frankfurter responses, so tests never touch the network."""
     match request.url.path:
         case "/v1/search" if request.url.params["name"] == "Berlin":
             return httpx2.Response(200, json=BERLIN_SEARCH)
@@ -48,6 +51,8 @@ def fake_open_meteo(request: httpx2.Request) -> httpx2.Response:
             return httpx2.Response(200, json=NO_RESULTS)
         case "/v1/forecast":
             return httpx2.Response(200, json=BERLIN_FORECAST)
+        case "/v1/latest":
+            return httpx2.Response(200, json=FRANKFURTER_RATES)
         case _:
             return httpx2.Response(404)
 
@@ -58,6 +63,20 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
-async def open_meteo() -> AsyncIterator[OpenMeteo]:
-    async with httpx2.AsyncClient(transport=httpx2.MockTransport(fake_open_meteo)) as http:
-        yield OpenMeteo(http)
+def requests_seen() -> list[httpx2.Request]:
+    return []
+
+
+@pytest.fixture
+async def http(requests_seen: list[httpx2.Request]) -> AsyncIterator[httpx2.AsyncClient]:
+    def record_and_answer(request: httpx2.Request) -> httpx2.Response:
+        requests_seen.append(request)
+        return fake_apis(request)
+
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(record_and_answer)) as client:
+        yield client
+
+
+@pytest.fixture
+def open_meteo(http: httpx2.AsyncClient) -> OpenMeteo:
+    return OpenMeteo(http)
