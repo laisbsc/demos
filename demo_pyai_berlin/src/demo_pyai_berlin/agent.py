@@ -1,6 +1,8 @@
 import os
 
+import logfire
 from pydantic_ai import Agent
+from pydantic_ai_harness import CodeMode
 
 from .open_meteo import OpenMeteo
 from .tools import weather_toolset
@@ -12,6 +14,8 @@ agent = Agent(
     name="weather_agent",
     deps_type=OpenMeteo,
     toolsets=[weather_toolset],
+    # The model writes one Python script that calls the tools, and the script runs in Logfire Agent Sandboxes.
+    capabilities=[CodeMode(monty_sandbox=logfire.agent_sandboxes)],
     instructions="""\
 You are a friendly weather assistant.
 Always look up a place with `get_lat_lng` before you get its weather. Never guess coordinates.
