@@ -1,26 +1,52 @@
+"""The weather agent, and its chat UI.
+
+uv run --env-file .env uvicorn demo_pyai_berlin.agent:app   # then open http://localhost:8000
+"""
+
 import os
+from typing import Final
 
 import logfire
 from pydantic_ai import Agent
-from pydantic_ai_harness import CodeMode
+from pydantic_ai_harness import CodeMode  # noqa: F401  # pyright: ignore[reportUnusedImport] (the code mode line uses it)
 
-from .open_meteo import OpenMeteo
-from .tools import weather_toolset
+from .run_stats import RunStats
+from .tools import Deps, http_client, weather_toolset
 
-MODEL = os.getenv("WEATHER_AGENT_MODEL", "anthropic:claude-sonnet-5-5")
+# Trace agent runs, model requests, tool calls and outgoing HTTP requests. Data is sent only when Logfire
+# credentials exist: a `.logfire/` directory or `LOGFIRE_TOKEN`.
+logfire.configure(service_name="weather-agent", send_to_logfire="if-token-present")
+logfire.instrument_pydantic_ai()
+logfire.instrument_httpx()  # pyright: ignore[reportUnknownMemberType]
+
+# GPT goes through the Pydantic AI Gateway (PYDANTIC_AI_GATEWAY_API_KEY). Opus goes straight to Anthropic
+# (ANTHROPIC_API_KEY) until the Gateway's `anthropic` route has a key or credits: then add `gateway/` back.
+MODELS: Final = {
+    "opus": "anthropic:claude-opus-5-5",
+    "gpt": "gateway/openai:gpt-5.6-sol",
+}
 
 agent = Agent(
-    MODEL,
+    os.getenv("WEATHER_AGENT_MODEL", MODELS["opus"]),
     name="weather_agent",
-    deps_type=OpenMeteo,
+    deps_type=Deps,
     toolsets=[weather_toolset],
-    # The model writes one Python script that calls the tools, and the script runs in Logfire Agent Sandboxes.
-    capabilities=[CodeMode(monty_sandbox=logfire.agent_sandboxes)],
+    capabilities=[
+        RunStats(),  # the time and number of tool calls, under each answer in the chat UI
+        # The one line: the model writes one Python script that calls the tools, and it runs in Logfire Agent Sandboxes.
+        # CodeMode(monty_sandbox=logfire.agent_sandboxes),
+    ],
     instructions="""\
-You are a friendly weather assistant.
-Always look up a place with `get_lat_lng` before you get its weather. Never guess coordinates.
-Answer in one or two sentences, in metric units.
+You are a friendly weather and travel assistant.
+Always look up a place with `get_lat_lng` before you use its coordinates. Never guess coordinates.
+Answer in a few sentences, in metric units.
 """,
-    # Resolve the model on the first run, so this module imports without an API key (for example in tests).
+    # Keep the model as a name until the first run, so the chat UI's menu lists it only once.
     defer_model_check=True,
 )
+
+# One HTTP client for the tools' APIs, shared by every chat.
+deps = Deps(http_client())
+
+# The chat UI. Its menu switches between the models in `MODELS`, mid-conversation if you like.
+app = agent.to_web(deps=deps, models=list(MODELS.values()))

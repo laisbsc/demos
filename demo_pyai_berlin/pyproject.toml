@@ -1,7 +1,7 @@
 [project]
 name = "demo-pyai-berlin"
 version = "0.1.0"
-description = "A Pydantic AI weather agent that grows from 2 tools to 20, then moves to code mode."
+description = "A Pydantic AI weather agent with 20 tools, before and after code mode."
 readme = "README.md"
 authors = [
     { name = "laiscarvalho", email = "lais@pydantic.dev" }
@@ -11,8 +11,8 @@ dependencies = [
     "fastapi>=0.165.0",
     "httpx2>=2.16.2",
     "logfire[agent-sandboxes,fastapi,httpx]>=6.0.0",
-    "pydantic-ai-harness[code-mode]>=0.71.0",
-    "pydantic-ai-slim[anthropic]>=2.71.0",
+    "pydantic-ai-harness[code-mode]>=0.78.0",
+    "pydantic-ai-slim[anthropic,openai,web]>=2.78.0",
     "uvicorn>=0.54.0",
 ]
 
