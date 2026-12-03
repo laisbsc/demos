@@ -35,9 +35,10 @@ class RunStats(AbstractCapability[Any]):
 
     started: float = field(default_factory=time.perf_counter)
     model_tool_calls: int = 0
-    """Tool calls in the model's responses. In code mode, that's `run_code`."""
-    tool_runs: int = 0
-    """Every tool that ran, including the ones a code mode script called."""
+    """Tool calls in the model's responses, including failed ones. In code mode, that's `run_code`."""
+    sandbox_tool_calls: int = 0
+    """Tools that a code mode script called and that returned a result."""
+    model_call_ids: set[str] = field(default_factory=set[str])
     tokens: int = 0
     """Input and output tokens over every model request in the run."""
     cost: Decimal | None = Decimal(0)
@@ -64,7 +65,8 @@ class RunStats(AbstractCapability[Any]):
     async def after_tool_execute(
         self, ctx: RunContext[Any], *, call: ToolCallPart, tool_def: ToolDefinition, args: Any, result: Any
     ) -> Any:
-        self.tool_runs += 1
+        if call.tool_call_id not in self.model_call_ids:  # the model didn't ask for it, so a script did
+            self.sandbox_tool_calls += 1
         return result
 
     async def wrap_run_event_stream(
@@ -75,8 +77,9 @@ class RunStats(AbstractCapability[Any]):
         has_text, has_tool_calls, next_index = False, False, 0
         async for event in stream:
             match event:
-                case FunctionToolCallEvent():
+                case FunctionToolCallEvent(part=call):
                     self.model_tool_calls += 1
+                    self.model_call_ids.add(call.tool_call_id)
                 case FinalResultEvent():
                     has_text = True
                 case PartStartEvent(index=index, part=ToolCallPart()):
@@ -94,8 +97,8 @@ class RunStats(AbstractCapability[Any]):
 
     def summary(self) -> str:
         parts = [f"⏱ {time.perf_counter() - self.started:.1f} s", plural(self.model_tool_calls, "tool call")]
-        if inside_sandbox := self.tool_runs - self.model_tool_calls:
-            parts.append(f"{plural(inside_sandbox, 'tool call')} inside the sandbox")
+        if self.sandbox_tool_calls:
+            parts.append(f"{plural(self.sandbox_tool_calls, 'tool call')} inside the sandbox")
         parts.append(f"{self.tokens:,} tokens")
         parts.append("cost unknown" if self.cost is None else f"${self.cost:.3f}")
         return " · ".join(parts)

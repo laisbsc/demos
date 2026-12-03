@@ -72,6 +72,18 @@ The script returned 6.4.
 """)
 
 
+async def test_a_failed_tool_call_is_not_counted_as_inside_the_sandbox(deps: Deps):
+    """Opus asked for "Luxembourg City", which isn't found. The line said "-2 tool calls inside the sandbox"."""
+    agent = Agent(weather_in("Atlantis"), deps_type=Deps, toolsets=[weather_toolset], capabilities=[RunStats()])
+
+    assert await stream_text(agent, deps) == snapshot("""\
+Sorry, I couldn't find Atlantis. No place called 'Atlantis' was found. Try another spelling or a nearby city.
+
+---
+⏱ 0.1 s · 1 tool call · 123 tokens · cost unknown\
+""")
+
+
 async def test_the_answer_itself_has_no_stats(deps: Deps):
     agent = Agent(weather_in("Berlin"), deps_type=Deps, toolsets=[weather_toolset], capabilities=[RunStats()])
 

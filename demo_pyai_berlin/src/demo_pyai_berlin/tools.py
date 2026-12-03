@@ -72,7 +72,8 @@ class Deps:
 weather_toolset = FunctionToolset[Deps]()
 
 
-@weather_toolset.tool
+# Models misspell places (Opus tried "Luxembourg City", then "Luxemburg"), so allow a few tries.
+@weather_toolset.tool(retries=3)
 async def get_lat_lng(ctx: RunContext[Deps], place: str, country_code: str | None = None) -> Place:
     """Find the latitude and longitude of a city or place.
 

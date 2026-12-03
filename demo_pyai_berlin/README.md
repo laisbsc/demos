@@ -10,20 +10,24 @@ the chat UI, and type one line back into `agent.py`.
 
 ## Demo flow
 
-1. Start with the code mode line in `agent.py` commented out.
+1. Comment out the code mode line in `agent.py`, start the chat UI (see [Run it](#run-it)) and open
+   http://localhost:8000.
 2. Ask "Which EU capital will be warmest this weekend?" The model uses 2 of the 20 tools: `get_lat_lng` and
    `get_weather` for 27 capitals, so 54 tool calls.
-3. Ask a question that needs many tools: "I want a warm, sunny city break in an EU capital this weekend: dry, not too
-   windy, clean air, and a swim in the sea would be a bonus. Which capital should I pick, and what should I know
-   before I go: currency and exchange rate, public holidays, local time and sunset?"
-4. Type the code mode line back in. The model then writes one Python script that calls the tools, and it runs in
-   [Logfire Agent Sandboxes](https://pydantic.dev/logfire):
+3. Ask for 7 checks on each capital, so about 189 tool calls:
+
+   > Compare all 27 EU capitals for a city break this weekend. For each one, check the forecast, the chance of rain,
+   > the wind, the sunshine, the UV index and the air quality. Then give me the top 3.
+
+4. Type the code mode line back in. The model then writes Python that calls the tools, and it runs in
+   [Logfire Agent Sandboxes](https://pydantic.dev/logfire). The server restarts by itself.
 
    ```python
-   CodeMode(monty_sandbox=logfire.agent_sandboxes),
+   CodeMode(monty_sandbox=logfire.agent_sandboxes, max_tool_calls=250)
    ```
 
-5. Open a new chat and ask both questions again. Switch models from the menu at any point.
+5. Open a new chat and ask the 7-check question again. The same tool calls now run inside the sandbox. Compare the
+   two lines under the answers, then open the trace in Logfire. Switch models from the menu at any point.
 
 Under every answer, the chat UI shows a line like `⏱ 11.4 s · 1 tool call · 54 tool calls inside the sandbox ·
 6,546 tokens · $0.019`.
@@ -74,6 +78,21 @@ up. Agent Sandboxes must also be enabled for the Logfire project.
 | `pyai-berlin/pause-resume` | A trip script that pauses in Agent Sandboxes before booking and resumes after approval |
 
 ## Results so far
+
+The 7-check question on this branch, one run each on 2026-12-03. Every run checked all 27 capitals with all 7 tools.
+
+| Model and mode | Time | Tool calls by the model | Inside the sandbox | Model requests | Tokens | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.5, plain | 147.6 s | 192 (2 failed lookups) | – | 7 | 306,646 | $1.559 |
+| Claude Opus 5.5, code mode | 42.0 s | 1 | 189 | 2 | 14,614 | $0.088 |
+| GPT-5.6 Sol, plain | 104.9 s | 190 | – | 5 | 101,227 | $0.394 |
+| GPT-5.6 Sol, code mode | 95.5 s | 4 | 189 | 5 | 34,284 | $0.123 |
+
+Opus wrote one script; GPT split the work into 4, so it still made 5 model requests. Costs come from
+`genai-prices` 0.2.5, which prices GPT-5.6 Sol input at $8 per million tokens, while
+[pydantic.dev/models](https://pydantic.dev/models/) lists $4.
+
+### Earlier: the 2-tool agent
 
 Measured on `pyai-berlin/agent-sandboxes`, with the old 2-tool agent and `claude-sonnet-5-5`, on 2026-11-20.
 The question was "Which EU capital will be warmest this weekend?", averaged over 3 runs each. Every run counted here

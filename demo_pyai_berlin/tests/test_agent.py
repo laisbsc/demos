@@ -114,6 +114,22 @@ async def test_unknown_place_asks_the_model_to_retry(deps: Deps):
     )
 
 
+async def test_place_lookup_survives_two_misspellings(deps: Deps):
+    """Opus tried "Luxembourg City", then "Luxemburg". With one retry, the second miss ended the whole run."""
+    guesses = iter(["Luxembourg City", "Luxemburg", "Berlin"])  # the fake geocoder only knows Berlin
+
+    def model(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        match messages[-1].parts[-1]:
+            case ToolReturnPart(content=Place() as found):
+                return ModelResponse(parts=[TextPart(f"Found {found.name}.")])
+            case _:
+                return ModelResponse(parts=[ToolCallPart("get_lat_lng", {"place": next(guesses)})])
+
+    result = await tools_agent.run("Where is Luxembourg?", model=scripted(model), deps=deps)
+
+    assert result.output == snapshot("Found Berlin.")
+
+
 async def test_code_mode_calls_both_tools_from_one_script(deps: Deps):
     result = await code_mode_agent.run(
         "How warm will Berlin get this weekend?", model=writes_a_script(WARMEST_WEEKEND_HIGH), deps=deps

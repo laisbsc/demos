@@ -8,7 +8,7 @@ from typing import Final
 
 import logfire
 from pydantic_ai import Agent
-from pydantic_ai_harness import CodeMode  # noqa: F401  # pyright: ignore[reportUnusedImport] (the code mode line uses it)
+from pydantic_ai_harness import CodeMode  # noqa: F401, RUF100  # pyright: ignore[reportUnusedImport] (for the code mode line)
 
 from .run_stats import RunStats
 from .tools import Deps, http_client, weather_toolset
@@ -34,7 +34,8 @@ agent = Agent(
     capabilities=[
         RunStats(),  # the time and number of tool calls, under each answer in the chat UI
         # The one line: the model writes one Python script that calls the tools, and it runs in Logfire Agent Sandboxes.
-        # CodeMode(monty_sandbox=logfire.agent_sandboxes),
+        # A script may call up to 250 tools (the default is 100): comparing 27 capitals takes 189.
+        # CodeMode(monty_sandbox=logfire.agent_sandboxes, max_tool_calls=250),
     ],
     instructions="""\
 You are a friendly weather and travel assistant.
