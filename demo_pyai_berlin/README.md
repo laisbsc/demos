@@ -47,8 +47,6 @@ Under every answer, the chat UI shows a line like `⏱ 11.4 s · 1 tool call · 
 uv sync
 uv run --env-file .env uvicorn demo_pyai_berlin.agent:app --reload   # chat UI at http://localhost:8000
 uv run --env-file .env uvicorn demo_pyai_berlin.main:app --reload    # the same UI, plus POST /chat
-uv run --env-file .env weather "Which EU capital will be warmest this weekend?"   # one question
-uv run --env-file .env weather --model gpt                                       # chat in the terminal
 ```
 
 `--reload` restarts the server when the code changes, but not when `.env` does: restart it yourself then.
@@ -66,7 +64,6 @@ up. Agent Sandboxes must also be enabled for the Logfire project.
 | `src/demo_pyai_berlin/travel_info.py` | EU country table, Frankfurter exchange rates, Nager.Date public holidays. |
 | `src/demo_pyai_berlin/run_stats.py` | The time, tool call, token and cost line under each answer. |
 | `src/demo_pyai_berlin/main.py` | FastAPI app: `POST /chat`, with the chat UI mounted at `/`. |
-| `src/demo_pyai_berlin/cli.py` | `uv run weather` |
 
 ## Other branches
 
