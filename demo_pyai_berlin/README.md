@@ -5,8 +5,7 @@ Weather data comes from [Open-Meteo](https://open-meteo.com/), exchange rates fr
 [Frankfurter](https://frankfurter.dev/) and public holidays from [Nager.Date](https://date.nager.at/). None of them
 needs an API key.
 
-This branch, `pyai-berlin/demo`, is the main branch for the talk. The whole demo runs on it: you change the prompt in
-the chat UI, and type one line back into `agent.py`.
+The whole demo runs from this folder: you change the prompt in the chat UI, and type one line back into `agent.py`.
 
 ## Demo flow
 
@@ -65,18 +64,9 @@ up. Agent Sandboxes must also be enabled for the Logfire project.
 | `src/demo_pyai_berlin/run_stats.py` | The time, tool call, token and cost line under each answer. |
 | `src/demo_pyai_berlin/main.py` | FastAPI app: `POST /chat`, with the chat UI mounted at `/`. |
 
-## Other branches
-
-| Branch | What it holds |
-| --- | --- |
-| `pyai-berlin/two-tools` | The first agent, with only `get_lat_lng` and `get_weather` |
-| `pyai-berlin/code-mode` | Code mode in a local Monty sandbox, with a benchmark README |
-| `pyai-berlin/agent-sandboxes` | Code mode in Agent Sandboxes, with the benchmark below |
-| `pyai-berlin/pause-resume` | A trip script that pauses in Agent Sandboxes before booking and resumes after approval |
-
 ## Results so far
 
-The 7-check question on this branch, one run each on 2026-12-03. Every run checked all 27 capitals with all 7 tools.
+The 7-check question, one run each on 2026-12-03. Every run checked all 27 capitals with all 7 tools.
 
 | Model and mode | Time | Tool calls by the model | Inside the sandbox | Model requests | Tokens | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -91,7 +81,7 @@ Opus wrote one script; GPT split the work into 4, so it still made 5 model reque
 
 ### Earlier: the 2-tool agent
 
-Measured on `pyai-berlin/agent-sandboxes`, with the old 2-tool agent and `claude-sonnet-5-5`, on 2026-11-20.
+Measured with the old 2-tool agent and `claude-sonnet-5-5`, on 2026-11-20.
 The question was "Which EU capital will be warmest this weekend?", averaged over 3 runs each. Every run counted here
 fetched the same 54 Open-Meteo responses and answered Nicosia.
 
@@ -107,7 +97,7 @@ Two plain runs are left out: one hit Open-Meteo's "429 Too many concurrent reque
 only 8 capitals instead of 27. All 6 code mode runs checked every capital.
 
 **Local Monty or Agent Sandboxes?** That's a choice of where the model's code runs, not a benchmark. Both run the
-same script, with the same tokens and cost. Local Monty (`CodeMode()`, branch `pyai-berlin/code-mode`) runs it on
+same script, with the same tokens and cost. Local Monty (`CodeMode()`) runs it on
 your machine and is about 3 s faster per run: use it for development and tests. Agent Sandboxes run it on Logfire's
 machines, and every run is traced: use them when the model's code shouldn't run on your servers.
 
